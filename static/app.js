@@ -451,7 +451,9 @@ function renderActiveChat() {
 
     if (msg.sender === 'bot') {
       row.innerHTML = `
-        <div class="message-avatar bot" aria-hidden="true">NV</div>
+        <div class="message-avatar bot" aria-hidden="true">
+          <img src="/static/logo.png?v=8" alt="" class="bot-avatar-img">
+        </div>
         <div class="message-body">
           <div class="bubble">
             ${msg.isLoading ? 'Analyzing query and retrieving references…' : formatBotText(msg.text)}

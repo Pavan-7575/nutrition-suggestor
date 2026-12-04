@@ -4,17 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>NutriVision AI</title>
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=6">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=8">
   </head>
   <body>
     <header class="global-navbar">
       <div class="nav-container">
         <button type="button" class="brand" id="nav-brand-btn">
-          <img src="{{ url_for('static', filename='favicon.png') }}" alt="NutriVision AI" class="brand-logo-img">
+          <img src="{{ url_for('static', filename='logo.png') }}?v=8" alt="NutriVision AI" class="brand-logo-img">
           <span class="brand-text">NutriVision AI</span>
         </button>
 
@@ -256,6 +256,6 @@
       </div>
     </div>
 
-    <script src="{{ url_for('static', filename='app.js') }}?v=6"></script>
+    <script src="{{ url_for('static', filename='app.js') }}?v=8"></script>
   </body>
 </html>
