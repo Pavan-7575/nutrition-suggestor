@@ -1,8 +1,8 @@
 // In-memory state (resets on page reload)
-let sessions = [
+const sessions = [
   {
     id: 'session-1',
-    title: 'New Chat',
+    title: 'New chat',
     messages: []
   }
 ];
@@ -10,6 +10,9 @@ let sessions = [
 let activeSessionId = 'session-1';
 let currentImageFile = null;
 let currentImageBase64 = null;
+let currentAbortController = null;
+let isGenerating = false;
+let activeMediaStream = null;
 
 // Views & Navigation DOM
 const landingView = document.querySelector('#landing-view');
@@ -23,6 +26,7 @@ const heroLearnBtn = document.querySelector('#hero-learn-btn');
 
 // Chat DOM Elements
 const sidebar = document.querySelector('#sidebar');
+const sidebarBackdrop = document.querySelector('#sidebar-backdrop');
 const toggleSidebarBtn = document.querySelector('#toggle-sidebar-btn');
 const newChatBtn = document.querySelector('#new-chat-btn');
 const chatHistoryList = document.querySelector('#chat-history-list');
@@ -35,15 +39,41 @@ const userInput = document.querySelector('#user-input');
 const sendBtn = document.querySelector('#send-btn');
 const sendIcon = document.querySelector('#send-icon');
 const stopIcon = document.querySelector('#stop-icon');
-let currentAbortController = null;
-let isGenerating = false;
 const fileInput = document.querySelector('#file-input');
 const cameraInput = document.querySelector('#camera-input');
 const uploadFileBtn = document.querySelector('#upload-file-btn');
-const cameraBtn = document.querySelector('#camera-btn');
 const attachmentPreview = document.querySelector('#attachment-preview');
 const previewImg = document.querySelector('#preview-img');
+const previewName = document.querySelector('#preview-name');
 const clearAttachBtn = document.querySelector('#clear-attach-btn');
+
+const mobileQuery = window.matchMedia('(max-width: 768px)');
+
+function syncSidebarBackdrop() {
+  if (!sidebarBackdrop) return;
+  const shouldShow = mobileQuery.matches && !sidebar.classList.contains('collapsed');
+  sidebarBackdrop.classList.toggle('visible', shouldShow);
+}
+
+function closeSidebarOnMobile() {
+  if (mobileQuery.matches) {
+    sidebar.classList.add('collapsed');
+    syncSidebarBackdrop();
+  }
+}
+
+if (mobileQuery.matches) {
+  sidebar.classList.add('collapsed');
+}
+
+mobileQuery.addEventListener('change', (e) => {
+  if (e.matches) {
+    sidebar.classList.add('collapsed');
+  } else {
+    sidebar.classList.remove('collapsed');
+  }
+  syncSidebarBackdrop();
+});
 
 // Abort any ongoing request if user unloads / reloads the page
 window.addEventListener('beforeunload', () => {
@@ -58,6 +88,7 @@ function showLandingView() {
   chatAppView.style.display = 'none';
   navHomeBtn.classList.add('active');
   navAssistantBtn.classList.remove('active');
+  window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
 function showChatView() {
@@ -65,6 +96,7 @@ function showChatView() {
   chatAppView.style.display = 'block';
   navHomeBtn.classList.remove('active');
   navAssistantBtn.classList.add('active');
+  closeSidebarOnMobile();
   userInput.focus();
 }
 
@@ -75,19 +107,30 @@ navAssistantBtn.addEventListener('click', showChatView);
 navGetStartedBtn.addEventListener('click', showChatView);
 heroStartBtn.addEventListener('click', showChatView);
 heroLearnBtn.addEventListener('click', () => {
-  document.querySelector('.features-grid').scrollIntoView({ behavior: 'smooth' });
+  const sample = document.querySelector('#sample-output');
+  if (sample) {
+    sample.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 });
 
 // Sidebar toggle
 toggleSidebarBtn.addEventListener('click', () => {
   sidebar.classList.toggle('collapsed');
+  syncSidebarBackdrop();
 });
+
+if (sidebarBackdrop) {
+  sidebarBackdrop.addEventListener('click', () => {
+    sidebar.classList.add('collapsed');
+    syncSidebarBackdrop();
+  });
+}
 
 // Auto-expand textarea & update button on all input events
 ['input', 'change', 'keyup', 'paste'].forEach((eventType) => {
   userInput.addEventListener(eventType, () => {
     userInput.style.height = 'auto';
-    userInput.style.height = `${Math.min(userInput.scrollHeight, 180)}px`;
+    userInput.style.height = `${Math.min(userInput.scrollHeight, 160)}px`;
     updateSendButtonState();
   });
 });
@@ -96,6 +139,7 @@ function updateSendButtonState() {
   if (isGenerating) {
     sendBtn.disabled = false;
     sendBtn.title = 'Stop generating';
+    sendBtn.setAttribute('aria-label', 'Stop generating');
     sendIcon.style.display = 'none';
     stopIcon.style.display = 'block';
     sendBtn.classList.add('stop-state');
@@ -103,6 +147,7 @@ function updateSendButtonState() {
   }
 
   sendBtn.title = 'Send message';
+  sendBtn.setAttribute('aria-label', 'Send message');
   sendIcon.style.display = 'block';
   stopIcon.style.display = 'none';
   sendBtn.classList.remove('stop-state');
@@ -140,17 +185,13 @@ function initCamera() {
     e.preventDefault();
     e.stopPropagation();
 
-    // Re-query elements directly on click to guarantee they are non-null
     const currentModal = document.getElementById('camera-modal');
     const currentVideo = document.getElementById('camera-video');
 
-    if (!currentVideo || !currentModal) {
-      alert('Camera UI element not found. Please refresh the page.');
-      return;
-    }
+    if (!currentVideo || !currentModal) return;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      alert('Your browser does not support live camera access.');
+      cameraInput.click();
       return;
     }
 
@@ -162,9 +203,8 @@ function initCamera() {
       currentVideo.srcObject = activeMediaStream;
       currentModal.style.display = 'flex';
       currentVideo.play().catch(() => {});
-    } catch (err) {
-      console.error('Camera stream error:', err);
-      alert(`Could not start camera: ${err.name} - ${err.message}`);
+    } catch {
+      cameraInput.click();
     }
   };
 
@@ -184,6 +224,7 @@ function initCamera() {
           currentImageFile = new File([blob], 'camera-capture.jpg', { type: 'image/jpeg' });
           currentImageBase64 = canvas.toDataURL('image/jpeg');
           previewImg.src = currentImageBase64;
+          if (previewName) previewName.textContent = 'camera-capture.jpg';
           attachmentPreview.style.display = 'flex';
           updateSendButtonState();
           stopStream();
@@ -195,7 +236,7 @@ function initCamera() {
 
 initCamera();
 
-// Handle file selection (upload & camera)
+// Handle file selection (upload & camera fallback)
 [fileInput, cameraInput].forEach((input) => {
   input.addEventListener('change', (e) => {
     const file = e.target.files?.[0];
@@ -205,6 +246,7 @@ initCamera();
       reader.onload = () => {
         currentImageBase64 = reader.result;
         previewImg.src = reader.result;
+        if (previewName) previewName.textContent = file.name || 'Attached image';
         attachmentPreview.style.display = 'flex';
         updateSendButtonState();
       };
@@ -221,6 +263,7 @@ function clearAttachment() {
   currentImageBase64 = null;
   attachmentPreview.style.display = 'none';
   previewImg.removeAttribute('src');
+  if (previewName) previewName.textContent = 'Attached image';
   fileInput.value = '';
   cameraInput.value = '';
   updateSendButtonState();
@@ -231,13 +274,14 @@ newChatBtn.addEventListener('click', () => {
   const newId = `session-${Date.now()}`;
   sessions.unshift({
     id: newId,
-    title: 'New Chat',
+    title: 'New chat',
     messages: []
   });
   activeSessionId = newId;
   clearAttachment();
   renderHistoryList();
   renderActiveChat();
+  closeSidebarOnMobile();
 });
 
 // Prompt Chips trigger
@@ -282,14 +326,12 @@ async function sendMessage() {
   const currentSession = sessions.find((s) => s.id === activeSessionId);
   if (!currentSession) return;
 
-  // Set chat title from first user message
   if (currentSession.messages.length === 0 && query) {
     currentSession.title = query.length > 28 ? `${query.substring(0, 28)}…` : query;
     renderHistoryList();
     chatTitle.textContent = currentSession.title;
   }
 
-  // Push user message
   const userMsg = {
     sender: 'user',
     text: query || 'Analyze this food item.',
@@ -297,20 +339,17 @@ async function sendMessage() {
   };
   currentSession.messages.push(userMsg);
 
-  // Prepare FormData
   const formData = new FormData();
   formData.append('question', query || 'Analyze this food item.');
   if (currentImageFile) {
     formData.append('image', currentImageFile);
   }
 
-  // Clear composer
   userInput.value = '';
   userInput.style.height = 'auto';
   clearAttachment();
   renderActiveChat();
 
-  // Add temporary loading indicator
   const loadingMsg = {
     sender: 'bot',
     isLoading: true
@@ -330,7 +369,6 @@ async function sendMessage() {
     });
     const data = await res.json();
 
-    // Remove loading msg
     currentSession.messages.pop();
 
     if (!res.ok) {
@@ -348,14 +386,14 @@ async function sendMessage() {
     if (err.name === 'AbortError') {
       currentSession.messages.push({
         sender: 'bot',
-        text: '⏹️ Generation stopped by user.',
+        text: 'Generation stopped.',
         evidence: [],
         limitations: []
       });
     } else {
       currentSession.messages.push({
         sender: 'bot',
-        text: `⚠️ Analysis failed: ${err.message}. Please check if Ollama is running with minicpm-v.`,
+        text: `Analysis failed: ${err.message}. Check that Ollama is running.`,
         evidence: [],
         limitations: []
       });
@@ -372,10 +410,11 @@ async function sendMessage() {
 function renderHistoryList() {
   chatHistoryList.innerHTML = '';
   sessions.forEach((session) => {
-    const item = document.createElement('div');
+    const item = document.createElement('button');
+    item.type = 'button';
     item.className = `history-item ${session.id === activeSessionId ? 'active' : ''}`;
     item.innerHTML = `
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
       </svg>
       <span>${escapeHtml(session.title)}</span>
@@ -384,6 +423,7 @@ function renderHistoryList() {
       activeSessionId = session.id;
       renderHistoryList();
       renderActiveChat();
+      closeSidebarOnMobile();
     });
     chatHistoryList.appendChild(item);
   });
@@ -393,14 +433,16 @@ function renderActiveChat() {
   const currentSession = sessions.find((s) => s.id === activeSessionId);
   if (!currentSession) return;
 
-  chatTitle.textContent = currentSession.title;
+  chatTitle.textContent = currentSession.title === 'New chat' ? 'NutriVision AI' : currentSession.title;
 
   if (currentSession.messages.length === 0) {
+    chatThread.classList.remove('has-messages');
     chatThread.innerHTML = '';
     chatThread.appendChild(welcomeHero);
     return;
   }
 
+  chatThread.classList.add('has-messages');
   chatThread.innerHTML = '';
 
   currentSession.messages.forEach((msg) => {
@@ -409,10 +451,10 @@ function renderActiveChat() {
 
     if (msg.sender === 'bot') {
       row.innerHTML = `
-        <div class="message-avatar bot">🥗</div>
+        <div class="message-avatar bot" aria-hidden="true">NV</div>
         <div class="message-body">
           <div class="bubble">
-            ${msg.isLoading ? 'Thinking & analyzing nutrition evidence…' : formatBotText(msg.text)}
+            ${msg.isLoading ? 'Analyzing query and retrieving references…' : formatBotText(msg.text)}
             ${renderEvidence(msg.evidence)}
             ${renderLimitations(msg.limitations)}
           </div>
@@ -435,11 +477,14 @@ function renderActiveChat() {
 
 function renderEvidence(evidence) {
   if (!evidence || evidence.length === 0) return '';
-  let html = '<div class="evidence-card"><div class="evidence-header">📚 VERIFIED CLINICAL EVIDENCE</div>';
+  let html = '<div class="evidence-card"><div class="evidence-header">Evidence sources</div>';
   evidence.forEach((item) => {
     html += `
-      <div style="margin-bottom: 0.4rem;">
-        <a href="${item.url}" target="_blank" rel="noreferrer" class="evidence-link">🔗 ${escapeHtml(item.title)}</a>
+      <div class="evidence-entry">
+        <div class="evidence-title-row">
+          <span class="cite-id">[${escapeHtml(item.id)}]</span>
+          <a href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer" class="evidence-link">${escapeHtml(item.title)}</a>
+        </div>
         <div class="evidence-desc">${escapeHtml(item.excerpt)}</div>
       </div>
     `;
@@ -450,7 +495,7 @@ function renderEvidence(evidence) {
 
 function renderLimitations(limitations) {
   if (!limitations || limitations.length === 0) return '';
-  return `<div class="notice-pill">* ${escapeHtml(limitations[0])}</div>`;
+  return `<div class="notice-pill">${escapeHtml(limitations[0])}</div>`;
 }
 
 function formatBotText(text) {
@@ -467,30 +512,8 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
-// Animate Badge Letter-by-Letter
-function initTypewriterBadge() {
-  const badge = document.getElementById('typewriter-badge');
-  if (!badge) return;
-
-  const phrase = 'Next-Gen Multimodal Vision Assistant';
-  badge.innerHTML = '';
-
-  Array.from(phrase).forEach((char, index) => {
-    const span = document.createElement('span');
-    if (char === ' ') {
-      span.className = 'typewriter-space';
-      span.innerHTML = '&nbsp;';
-    } else {
-      span.className = 'typewriter-char';
-      span.textContent = char;
-      span.style.animationDelay = `${index * 0.04}s`;
-    }
-    badge.appendChild(span);
-  });
-}
-
 // Initial render
-initTypewriterBadge();
 renderHistoryList();
 renderActiveChat();
 updateSendButtonState();
+syncSidebarBackdrop();

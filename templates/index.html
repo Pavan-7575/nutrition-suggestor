@@ -3,131 +3,149 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>NutriVision AI — Evidence-Aware Nutrition Coach</title>
-    <!-- Favicon -->
+    <title>NutriVision AI</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=6">
   </head>
   <body>
-    <!-- Top Navigation Bar (Consistent across views) -->
     <header class="global-navbar">
       <div class="nav-container">
-        <div class="brand" id="nav-brand-btn">
-          <img src="{{ url_for('static', filename='favicon.png') }}" alt="NutriVision AI Logo" class="brand-logo-img">
-          <span class="brand-text">NutriVision <span>AI</span></span>
-        </div>
+        <button type="button" class="brand" id="nav-brand-btn">
+          <img src="{{ url_for('static', filename='favicon.png') }}" alt="NutriVision AI" class="brand-logo-img">
+          <span class="brand-text">NutriVision AI</span>
+        </button>
 
-        <nav class="nav-links">
+        <nav class="nav-links" aria-label="Primary">
           <button type="button" class="nav-link-btn active" id="nav-home-btn">Home</button>
           <button type="button" class="nav-link-btn" id="nav-assistant-btn">Assistant</button>
-          <button type="button" class="cta-pill-btn" id="nav-get-started-btn">Get Started</button>
+          <button type="button" class="nav-cta-btn" id="nav-get-started-btn">Open assistant</button>
         </nav>
       </div>
     </header>
 
-    <!-- VIEW 1: Modern Dark Grid Hero Landing Page -->
+    <!-- View 1: Landing -->
     <div class="landing-view" id="landing-view">
-      <div class="hero-grid-bg"></div>
-      
       <main class="hero-container">
-        <div class="hero-content">
-          <div class="hero-badge" id="typewriter-badge">
-            <!-- Animated word-by-word via JS -->
-          </div>
+        <div class="hero-split">
+          <div class="hero-copy">
+            <p class="hero-kicker">USDA · FDA · WHO reference grounded</p>
+            <h1 class="hero-headline">Inspect meals and food labels with cited nutrition guidance</h1>
+            <p class="hero-subheadline">
+              Upload a plate photo or Nutrition Facts label to identify visible foods, compare serving claims, and read sourced guidance from USDA, FDA, and WHO. No login is required, and your session clears on reload.
+            </p>
 
-          <h1 class="hero-headline">
-            Unlock Smarter Nutrition <br>with <span>Visual Intelligence</span>
-          </h1>
-
-          <p class="hero-subheadline">
-            Upload your meal photos or snap a Nutrition Facts label. Receive clinical, evidence-backed dietary assessments grounded in USDA, FDA, and WHO standards.
-          </p>
-
-          <div class="hero-actions">
-            <button type="button" class="primary-hero-btn" id="hero-start-btn">
-              Launch Assistant
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M5 12h14M12 5l7 7-7 7"/>
-              </svg>
-            </button>
-            <button type="button" class="secondary-hero-btn" id="hero-learn-btn">
-              Learn More
-            </button>
-          </div>
-
-          <!-- Feature Cards / Value Props Grid -->
-          <div class="features-grid">
-            <div class="feature-card">
-              <div class="feature-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
-                  <circle cx="12" cy="13" r="3"/>
+            <div class="hero-actions">
+              <button type="button" class="primary-hero-btn" id="hero-start-btn">
+                <span>Analyze a meal</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
                 </svg>
-              </div>
-              <h3>Visual Food OCR</h3>
-              <p>Detect food items, portion ratios, and fine label typography directly from your camera or photo upload.</p>
+              </button>
+              <button type="button" class="secondary-hero-btn" id="hero-learn-btn">Sample output</button>
             </div>
 
-            <div class="feature-card">
-              <div class="feature-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
-                  <path d="m9 12 2 2 4-4"/>
-                </svg>
-              </div>
-              <h3>Clinical Grounding</h3>
-              <p>Every response is verified against authoritative dietary guidance. Never invented or hallucinated.</p>
-            </div>
-
-            <div class="feature-card">
-              <div class="feature-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                </svg>
-              </div>
-              <h3>100% Private</h3>
-              <p>Zero signups, no logins, and zero trackers. Temporary chat history that vanishes when you refresh.</p>
-            </div>
+            <ul class="hero-facts">
+              <li>
+                <span class="fact-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
+                  </svg>
+                </span>
+                <span>Upload JPEG, PNG, WebP, or capture from camera</span>
+              </li>
+              <li>
+                <span class="fact-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>
+                  </svg>
+                </span>
+                <span>Portions flagged as estimates with inline source IDs</span>
+              </li>
+              <li>
+                <span class="fact-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
+                </span>
+                <span>No accounts, no trackers, session history stays in memory</span>
+              </li>
+            </ul>
           </div>
+
+          <aside class="hero-visual" id="sample-output" aria-label="Sample meal assessment">
+            <div class="preview-card">
+              <div class="preview-header">
+                <span class="preview-title">Sample assessment</span>
+                <span class="preview-meta">Model-assisted</span>
+              </div>
+
+              <div class="preview-query">
+                <span class="preview-file-tag">salmon-plate.jpg</span>
+                <p>What foods are on this plate, and how should I read the portion?</p>
+              </div>
+
+              <div class="preview-answer">
+                <p class="preview-section-label">Visible items (estimate)</p>
+                <ul class="preview-list">
+                  <li>Pan-seared salmon fillet with herbs and lemon slices</li>
+                  <li>Side of roasted cherry tomatoes and leafy greens</li>
+                </ul>
+                <p class="preview-note">
+                  A single photograph cannot confirm cooking oil or exact weight. Check a matching USDA entry or product Nutrition Facts label when tracking daily totals.
+                </p>
+              </div>
+
+              <div class="preview-citations">
+                <div class="preview-citation-row">
+                  <span class="cite-id">[usda-fdc]</span>
+                  <span class="cite-title">USDA FoodData Central</span>
+                </div>
+                <div class="preview-citation-row">
+                  <span class="cite-id">[fda-label]</span>
+                  <span class="cite-title">FDA Nutrition Facts label guidance</span>
+                </div>
+                <div class="preview-citation-row">
+                  <span class="cite-id">[who-healthy-diet]</span>
+                  <span class="cite-title">WHO Healthy diet recommendations</span>
+                </div>
+              </div>
+            </div>
+          </aside>
         </div>
       </main>
     </div>
 
-    <!-- VIEW 2: Full-Featured ChatGPT-Style Chat App (Hidden initially until "Launch") -->
+    <!-- View 2: Chat Assistant -->
     <div class="chat-app-view" id="chat-app-view" style="display: none;">
       <div class="app-layout">
-        <!-- Sidebar -->
-        <aside class="sidebar" id="sidebar">
+        <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+        <aside class="sidebar" id="sidebar" aria-label="Session history">
           <div class="sidebar-header">
-            <button class="new-chat-btn" id="new-chat-btn" title="Start new session">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 5v14M5 12h14"/>
+            <button type="button" class="new-chat-btn" id="new-chat-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14"/><path d="M5 12h14"/>
               </svg>
               <span>New chat</span>
             </button>
           </div>
 
-          <div class="sidebar-section-title">Session History</div>
+          <div class="sidebar-section-title">Session history</div>
           <div class="chat-history-list" id="chat-history-list"></div>
 
           <div class="sidebar-footer">
-            <div class="brand-pill">
-              <span>NutriVision AI</span>
-            </div>
+            <span class="session-note">Ephemeral tab session</span>
           </div>
         </aside>
 
-        <!-- Main Content Canvas -->
         <main class="main-content">
-          <!-- Top bar with title and sidebar toggle -->
           <header class="top-nav">
             <div class="top-left">
-              <button class="icon-toggle-btn" id="toggle-sidebar-btn" title="Toggle Sidebar">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <button type="button" class="icon-toggle-btn" id="toggle-sidebar-btn" title="Toggle sidebar" aria-label="Toggle sidebar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>
                 </svg>
               </button>
@@ -135,97 +153,94 @@
             </div>
           </header>
 
-          <!-- Chat Scroll Thread -->
           <div class="chat-scroll-area" id="chat-scroll-area">
             <div class="chat-thread" id="chat-thread">
-              <!-- Welcome Splash State -->
               <div class="welcome-hero" id="welcome-hero">
-                <h2>What's on the menu today?</h2>
-                <p>Upload a meal photo, snap with your camera, or ask any clinical nutrition question.</p>
-                
+                <h2>Ask about a meal or label</h2>
+                <p>Upload a photo, capture from your camera, or type a nutrition question. Citations appear with each answer.</p>
+
                 <div class="quick-prompts">
-                  <button class="prompt-chip" data-prompt="What foods are in this meal and how balanced is it?">
-                    🥗 What foods are in this meal and how balanced is it?
+                  <button type="button" class="prompt-chip" data-prompt="What foods are in this meal and how balanced is it?">
+                    <svg class="prompt-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+                    </svg>
+                    <span>What foods are in this meal and how balanced is it?</span>
                   </button>
-                  <button class="prompt-chip" data-prompt="Does this meal meet the WHO daily vegetable intake recommendation?">
-                    🍎 Does this meal meet WHO daily vegetable recommendations?
+                  <button type="button" class="prompt-chip" data-prompt="Does this meal meet the WHO daily vegetable intake recommendation?">
+                    <svg class="prompt-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+                    </svg>
+                    <span>Does this meal meet WHO daily vegetable recommendations?</span>
                   </button>
-                  <button class="prompt-chip" data-prompt="How do I read portion size and % Daily Value on this nutrition label?">
-                    🏷️ How do I read portion size and % Daily Value on a label?
+                  <button type="button" class="prompt-chip" data-prompt="How do I read serving size and Percent Daily Value on this nutrition label?">
+                    <svg class="prompt-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/>
+                    </svg>
+                    <span>How do I read serving size and Percent Daily Value on a label?</span>
                   </button>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Chat Input Footer -->
           <div class="chat-footer">
             <div class="input-composer">
-              <!-- Attached Image Preview Pill -->
               <div class="attachment-preview" id="attachment-preview" style="display: none;">
                 <img id="preview-img" alt="Attached thumbnail">
-                <span id="preview-name">Attached Image</span>
-                <button type="button" class="clear-attach-btn" id="clear-attach-btn" title="Remove attachment">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M18 6 6 18M6 6l12 12"/>
+                <span id="preview-name">Attached image</span>
+                <button type="button" class="clear-attach-btn" id="clear-attach-btn" title="Remove attachment" aria-label="Remove attachment">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
                   </svg>
                 </button>
               </div>
 
-              <!-- Composer Row -->
               <div class="composer-row">
-                <!-- File Upload -->
                 <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" style="display: none;">
-                <button type="button" class="composer-btn" id="upload-file-btn" title="Upload image file">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
-                    <circle cx="9" cy="9" r="2"/>
-                    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                <button type="button" class="composer-btn" id="upload-file-btn" title="Upload image" aria-label="Upload image">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
                   </svg>
                 </button>
 
-                <!-- Camera Input -->
                 <input type="file" id="camera-input" accept="image/*" capture="environment" style="display: none;">
-                <button type="button" class="composer-btn" id="camera-btn" title="Snap picture from camera">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
-                    <circle cx="12" cy="13" r="3"/>
+                <button type="button" class="composer-btn" id="camera-btn" title="Capture photo" aria-label="Capture photo">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
                   </svg>
                 </button>
 
-                <!-- Query Text Input -->
-                <textarea 
-                  id="user-input" 
-                  placeholder="Ask NutriVision or upload a food photo..." 
+                <textarea
+                  id="user-input"
+                  placeholder="Ask about a meal or upload a photo"
                   rows="1"
                   maxlength="2000"
                 ></textarea>
 
-                <!-- Send / Stop Button -->
-                <button type="button" class="send-btn" id="send-btn" disabled title="Send message">
-                  <svg id="send-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m5 12 14-7-7 14-2-5-5-2Z"/>
+                <button type="button" class="send-btn" id="send-btn" disabled title="Send message" aria-label="Send message">
+                  <svg id="send-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
                   </svg>
-                  <svg id="stop-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="display: none;">
-                    <rect width="18" height="18" x="3" y="3" rx="2"/>
+                  <svg id="stop-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="display: none;" aria-hidden="true">
+                    <rect width="14" height="14" x="5" y="5" rx="2"/>
                   </svg>
                 </button>
               </div>
             </div>
-            <p class="composer-disclaimer">NutriVision AI provides clinical estimates based on USDA, FDA, and WHO standards. Not for medical diagnosis.</p>
+            <p class="composer-disclaimer">Estimates only, grounded in USDA, FDA, and WHO references. Not medical advice</p>
           </div>
         </main>
       </div>
     </div>
 
-    <!-- Camera Live Viewfinder Modal -->
+    <!-- Camera Modal -->
     <div class="camera-modal" id="camera-modal" style="display: none;">
       <div class="camera-card">
         <div class="camera-card-header">
-          <h3>Take a Photo</h3>
-          <button type="button" class="close-modal-btn" id="close-camera-btn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 6 6 18M6 6l12 12"/>
+          <h3>Take a photo</h3>
+          <button type="button" class="close-modal-btn" id="close-camera-btn" aria-label="Close camera">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
             </svg>
           </button>
         </div>
@@ -234,13 +249,13 @@
           <canvas id="camera-canvas" style="display: none;"></canvas>
         </div>
         <div class="camera-card-actions">
-          <button type="button" class="snap-photo-btn" id="snap-photo-btn">
-            <div class="snap-inner-circle"></div>
+          <button type="button" class="snap-photo-btn" id="snap-photo-btn" aria-label="Capture photo">
+            <span class="snap-inner-circle"></span>
           </button>
         </div>
       </div>
     </div>
 
-    <script src="{{ url_for('static', filename='app.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='app.js') }}?v=6"></script>
   </body>
 </html>
