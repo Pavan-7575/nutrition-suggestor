@@ -8,9 +8,22 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=11">
   </head>
   <body>
+    <!-- Optional First-Visit Brand Splash (desktop once per session) -->
+    <div class="forge-splash" id="forge-splash" aria-hidden="true" hidden>
+      <div class="forge-splash-inner">
+        <div class="forge-splash-mark" id="forge-splash-mark">
+          <img src="{{ url_for('static', filename='logo.png') }}?v=8" alt="" class="forge-splash-logo">
+          <span class="forge-splash-wordmark">NutriVision <span class="forge-splash-accent">AI.</span></span>
+        </div>
+        <div class="forge-strike-line" aria-hidden="true"></div>
+        <div class="forge-sparks" id="forge-sparks" aria-hidden="true"></div>
+        <p class="forge-splash-eyebrow">USDA · FDA · WHO reference grounded</p>
+      </div>
+    </div>
+
     <header class="global-navbar">
       <div class="nav-container">
         <button type="button" class="brand" id="nav-brand-btn">
@@ -27,12 +40,24 @@
     </header>
 
     <!-- View 1: Landing -->
-    <div class="landing-view" id="landing-view">
+    <div class="landing-view is-opened" id="landing-view">
+      <div class="hero-light-wrap" aria-hidden="true">
+        <div class="hero-light-fallback"></div>
+        <canvas id="hero-light-canvas" class="hero-light-canvas"></canvas>
+      </div>
       <main class="hero-container">
         <div class="hero-split">
           <div class="hero-copy">
-            <p class="hero-kicker">USDA · FDA · WHO reference grounded</p>
-            <h1 class="hero-headline">Inspect meals and food labels with cited nutrition guidance</h1>
+            <p class="hero-kicker">
+              <span class="hero-kicker-rule" aria-hidden="true"></span>
+              <span>USDA · FDA · WHO reference grounded</span>
+            </p>
+            <h1 class="hero-headline" id="hero-headline">
+              <span class="sr-only" id="hero-headline-sr">Inspect meals and labels with cited nutrition.</span>
+              <span class="hero-line-mask" aria-hidden="true"><span class="hero-line" data-line="0">Inspect meals</span></span>
+              <span class="hero-line-mask" aria-hidden="true"><span class="hero-line" data-line="1">and labels with</span></span>
+              <span class="hero-line-mask" aria-hidden="true"><span class="hero-line hero-line-accent" data-line="2">cited nutrition.</span></span>
+            </h1>
             <p class="hero-subheadline">
               Upload a plate photo or Nutrition Facts label to identify visible foods, compare serving claims, and read sourced guidance from USDA, FDA, and WHO. No login is required, and your session clears on reload.
             </p>
@@ -40,7 +65,7 @@
             <div class="hero-actions">
               <button type="button" class="primary-hero-btn" id="hero-start-btn">
                 <span>Analyze a meal</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg class="hero-btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
                 </svg>
               </button>
@@ -75,42 +100,85 @@
             </ul>
           </div>
 
-          <aside class="hero-visual" id="sample-output" aria-label="Sample meal assessment">
-            <div class="preview-card">
-              <div class="preview-header">
-                <span class="preview-title">Sample assessment</span>
-                <span class="preview-meta">Model-assisted</span>
+          <aside class="hero-visual" id="sample-output" aria-label="Interactive nutrition assessment preview">
+            <div class="scenario-picker-bar">
+              <span class="scenario-picker-label">What are you checking?</span>
+              <div class="scenario-picker-track" id="scenario-picker" role="radiogroup" aria-label="What are you checking?">
+                <button type="button" class="scenario-tab active" role="radio" aria-checked="true" data-scenario="all">All checks</button>
+                <button type="button" class="scenario-tab" role="radio" aria-checked="false" data-scenario="plate">Meal plate</button>
+                <button type="button" class="scenario-tab" role="radio" aria-checked="false" data-scenario="label">Food label</button>
+                <button type="button" class="scenario-tab" role="radio" aria-checked="false" data-scenario="macro">WHO targets</button>
+              </div>
+            </div>
+
+            <div class="board-mat">
+              <div class="board-ruler-x" aria-hidden="true">
+                <span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span>
+              </div>
+              <div class="board-ruler-y" aria-hidden="true">
+                <span>0</span><span>2</span><span>4</span><span>6</span><span>8</span>
               </div>
 
-              <div class="preview-query">
-                <span class="preview-file-tag">salmon-plate.jpg</span>
-                <p>What foods are on this plate, and how should I read the portion?</p>
-              </div>
+              <div class="board-surface preview-card" id="preview-board" style="--lx: 22; --ly: 12;">
+                <div class="board-lamp" aria-hidden="true"></div>
+                <div class="board-sweep" id="board-sweep" aria-hidden="true"></div>
 
-              <div class="preview-answer">
-                <p class="preview-section-label">Visible items (estimate)</p>
-                <ul class="preview-list">
-                  <li>Pan-seared salmon fillet with herbs and lemon slices</li>
-                  <li>Side of roasted cherry tomatoes and leafy greens</li>
-                </ul>
-                <p class="preview-note">
-                  A single photograph cannot confirm cooking oil or exact weight. Check a matching USDA entry or product Nutrition Facts label when tracking daily totals.
+                <div class="preview-header">
+                  <span class="preview-title" id="preview-title">Sample assessment</span>
+                  <span class="preview-meta" id="preview-meta">Model-assisted</span>
+                </div>
+
+                <div class="board-checks" id="board-checks" aria-label="Toggle active checks"></div>
+
+                <div class="preview-query">
+                  <span class="preview-file-tag" id="preview-file-tag">salmon-plate.jpg</span>
+                  <p id="preview-query-text">What foods are on this plate, and how should I read the portion?</p>
+                </div>
+
+                <div class="preview-answer">
+                  <p class="preview-section-label" id="preview-section-label">Visible items (estimate)</p>
+                  <ul class="preview-list" id="preview-list">
+                    <li>Pan-seared salmon fillet with herbs and lemon slices</li>
+                    <li>Side of roasted cherry tomatoes and leafy greens</li>
+                  </ul>
+                  <p class="preview-note" id="preview-note">
+                    A single photograph cannot confirm cooking oil or exact weight. Check a matching USDA entry or product Nutrition Facts label when tracking daily totals.
+                  </p>
+                </div>
+
+                <div class="preview-citations" id="preview-citations">
+                  <div class="preview-citation-row">
+                    <span class="cite-id">[usda-fdc]</span>
+                    <span class="cite-title">USDA FoodData Central</span>
+                  </div>
+                  <div class="preview-citation-row">
+                    <span class="cite-id">[fda-label]</span>
+                    <span class="cite-title">FDA Nutrition Facts label guidance</span>
+                  </div>
+                  <div class="preview-citation-row">
+                    <span class="cite-id">[who-healthy-diet]</span>
+                    <span class="cite-title">WHO Healthy diet recommendations</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="board-dock" id="board-dock">
+              <div class="dock-summary">
+                <span class="dock-eyebrow">Active inspection</span>
+                <p class="dock-count" aria-live="polite">
+                  <span class="dock-num" id="dock-count-num">4</span> checks · <span class="dock-scenario" id="dock-scenario-name">All checks</span>
                 </p>
               </div>
-
-              <div class="preview-citations">
-                <div class="preview-citation-row">
-                  <span class="cite-id">[usda-fdc]</span>
-                  <span class="cite-title">USDA FoodData Central</span>
-                </div>
-                <div class="preview-citation-row">
-                  <span class="cite-id">[fda-label]</span>
-                  <span class="cite-title">FDA Nutrition Facts label guidance</span>
-                </div>
-                <div class="preview-citation-row">
-                  <span class="cite-id">[who-healthy-diet]</span>
-                  <span class="cite-title">WHO Healthy diet recommendations</span>
-                </div>
+              <div class="dock-chips" id="dock-chips"></div>
+              <div class="dock-actions">
+                <button type="button" class="dock-reset-btn" id="dock-reset-btn" title="Reset checks" aria-label="Reset checks" hidden>Reset</button>
+                <button type="button" class="dock-run-btn" id="dock-run-btn">
+                  <span>Inspect</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                  </svg>
+                </button>
               </div>
             </div>
           </aside>
@@ -256,6 +324,6 @@
       </div>
     </div>
 
-    <script src="{{ url_for('static', filename='app.js') }}?v=8"></script>
+    <script src="{{ url_for('static', filename='app.js') }}?v=10"></script>
   </body>
 </html>
