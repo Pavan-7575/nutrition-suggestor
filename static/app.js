@@ -525,40 +525,29 @@ function escapeHtml(str) {
 
 function initForgeSplash() {
   const splash = document.querySelector('#forge-splash');
+  const mark = document.querySelector('#forge-splash-mark');
   const sparksWrap = document.querySelector('#forge-sparks');
-  if (!splash) return;
+  if (!splash || !mark) return;
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const smallScreen = window.matchMedia('(max-width: 768px)').matches;
-  let seen = false;
-  try {
-    seen = window.sessionStorage.getItem('nv-splash-seen') === '1';
-  } catch {
-    seen = false;
-  }
 
-  if (reduced || smallScreen || seen) {
+  if (reduced || smallScreen) {
     splash.hidden = true;
     return;
   }
 
-  try {
-    window.sessionStorage.setItem('nv-splash-seen', '1');
-  } catch {
-    // Ignore storage restriction
-  }
-
   if (sparksWrap) {
     const sparkOffsets = [
-      { sx: '-72px', sy: '-36px', delay: '180ms' },
-      { sx: '-44px', sy: '-52px', delay: '220ms' },
-      { sx: '-16px', sy: '-46px', delay: '200ms' },
-      { sx: '18px', sy: '-48px', delay: '210ms' },
-      { sx: '46px', sy: '-54px', delay: '240ms' },
-      { sx: '76px', sy: '-34px', delay: '190ms' },
-      { sx: '-58px', sy: '24px', delay: '250ms' },
-      { sx: '58px', sy: '22px', delay: '260ms' },
-      { sx: '0px', sy: '34px', delay: '230ms' }
+      { sx: '-78px', sy: '-34px', delay: '500ms' },
+      { sx: '-46px', sy: '-54px', delay: '540ms' },
+      { sx: '-12px', sy: '-48px', delay: '520ms' },
+      { sx: '22px', sy: '-50px', delay: '530ms' },
+      { sx: '52px', sy: '-56px', delay: '560ms' },
+      { sx: '82px', sy: '-32px', delay: '510ms' },
+      { sx: '-60px', sy: '26px', delay: '570ms' },
+      { sx: '60px', sy: '24px', delay: '580ms' },
+      { sx: '4px', sy: '36px', delay: '550ms' }
     ];
     sparkOffsets.forEach((item) => {
       const dot = document.createElement('span');
@@ -574,25 +563,57 @@ function initForgeSplash() {
   splash.setAttribute('aria-hidden', 'false');
 
   let dismissed = false;
-  const dismiss = () => {
+  let flyTimer = 0;
+  let hideTimer = 0;
+
+  const cleanup = () => {
+    window.clearTimeout(flyTimer);
+    window.clearTimeout(hideTimer);
+  };
+
+  const dismissImmediate = () => {
     if (dismissed) return;
     dismissed = true;
+    cleanup();
     splash.classList.add('is-leaving');
     window.setTimeout(() => {
       splash.hidden = true;
       splash.setAttribute('aria-hidden', 'true');
-    }, 430);
+    }, 320);
   };
 
-  const timer = window.setTimeout(dismiss, 1300);
-  splash.addEventListener('click', () => {
-    window.clearTimeout(timer);
-    dismiss();
-  }, { once: true });
+  // Word 1 (140ms) + Word 2 (560ms) + crisp hold -> fly directly to navbar brand (~2.2s total, well under 5s)
+  flyTimer = window.setTimeout(() => {
+    if (dismissed) return;
+    if (navBrandBtn) {
+      const targetRect = navBrandBtn.getBoundingClientRect();
+      const markRect = mark.getBoundingClientRect();
+      if (targetRect.width > 0 && markRect.width > 0) {
+        const dx = targetRect.left + targetRect.width / 2 - (markRect.left + markRect.width / 2);
+        const dy = targetRect.top + targetRect.height / 2 - (markRect.top + markRect.height / 2);
+        const scale = Math.max(0.28, Math.min(0.6, targetRect.height / markRect.height));
+        mark.style.setProperty('--fly-x', `${Math.round(dx)}px`);
+        mark.style.setProperty('--fly-y', `${Math.round(dy)}px`);
+        mark.style.setProperty('--fly-scale', String(scale.toFixed(3)));
+      }
+    }
+    splash.classList.add('is-flying');
+
+    hideTimer = window.setTimeout(() => {
+      if (dismissed) return;
+      dismissed = true;
+      splash.classList.add('is-leaving');
+      window.setTimeout(() => {
+        splash.hidden = true;
+        splash.setAttribute('aria-hidden', 'true');
+      }, 280);
+    }, 760);
+  }, 1350);
+
+  splash.addEventListener('click', dismissImmediate, { once: true });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !dismissed) {
-      window.clearTimeout(timer);
-      dismiss();
+      dismissImmediate();
     }
   }, { once: true });
 }
@@ -897,34 +918,19 @@ function initLandingBoard() {
   const picker = document.querySelector('#scenario-picker');
   const board = document.querySelector('#preview-board');
   const sweepEl = document.querySelector('#board-sweep');
-  const checksWrap = document.querySelector('#board-checks');
   const fileTagEl = document.querySelector('#preview-file-tag');
   const queryTextEl = document.querySelector('#preview-query-text');
   const sectionLabelEl = document.querySelector('#preview-section-label');
   const listEl = document.querySelector('#preview-list');
   const noteEl = document.querySelector('#preview-note');
   const citationsEl = document.querySelector('#preview-citations');
-  const dockCountEl = document.querySelector('#dock-count-num');
-  const dockScenarioEl = document.querySelector('#dock-scenario-name');
-  const dockChipsEl = document.querySelector('#dock-chips');
-  const dockResetBtn = document.querySelector('#dock-reset-btn');
-  const dockRunBtn = document.querySelector('#dock-run-btn');
   const headlineSrEl = document.querySelector('#hero-headline-sr');
   const headlineLines = Array.from(document.querySelectorAll('#hero-headline .hero-line'));
 
-  if (!picker || !board || !checksWrap) return;
-
-  const CHECKS = [
-    { id: 'portion', label: 'Portion cues' },
-    { id: 'oil', label: 'Hidden fats & oils' },
-    { id: 'label', label: 'Serving %DV' },
-    { id: 'sodium', label: 'Sodium & sugar' },
-    { id: 'who', label: 'WHO fiber/veg' }
-  ];
+  if (!picker || !board) return;
 
   const SCENARIOS = {
     all: {
-      label: 'All checks',
       title: ['Inspect meals', 'and labels with', 'cited nutrition.'],
       file: 'salmon-plate.jpg',
       query: 'What foods are on this plate, and how should I read the portion?',
@@ -934,16 +940,13 @@ function initLandingBoard() {
         'Side of roasted cherry tomatoes and leafy greens'
       ],
       note: 'A single photograph cannot confirm cooking oil or exact weight. Check a matching USDA entry or product Nutrition Facts label when tracking daily totals.',
-      checks: ['portion', 'oil', 'label', 'who'],
       citations: [
         { id: 'usda-fdc', title: 'USDA FoodData Central' },
         { id: 'fda-label', title: 'FDA Nutrition Facts label guidance' },
         { id: 'who-healthy-diet', title: 'WHO Healthy diet recommendations' }
-      ],
-      prompt: 'What foods are on this plate, and how should I read the portion?'
+      ]
     },
     plate: {
-      label: 'Meal plate',
       title: ['Spot ingredients,', 'balance plates,', 'flag portions.'],
       file: 'roasted-salmon-plate.jpg',
       query: 'Identify the main protein, vegetables, and visual uncertainty on this dinner plate.',
@@ -953,15 +956,12 @@ function initLandingBoard() {
         'Mixed greens + roasted tomatoes (~1 cup non-starchy produce)'
       ],
       note: 'Pan-searing oils and butter glazes can add untracked calories. Verify cooking fat if logging tight energy targets.',
-      checks: ['portion', 'oil', 'who'],
       citations: [
         { id: 'usda-fdc', title: 'USDA FoodData Central' },
         { id: 'who-healthy-diet', title: 'WHO Healthy diet recommendations' }
-      ],
-      prompt: 'What foods are in this meal and how balanced is it?'
+      ]
     },
     label: {
-      label: 'Food label',
       title: ['Decode servings,', 'added sugars,', 'daily values.'],
       file: 'granola-nutrition-label.png',
       query: 'How do I read serving size, added sugars, and % Daily Value on this package?',
@@ -971,15 +971,12 @@ function initLandingBoard() {
         'Use FDA 5% DV (low) vs 20% DV (high) rule for added sugars'
       ],
       note: 'Package front claims such as "lightly sweetened" do not replace the Added Sugars row and %DV column.',
-      checks: ['label', 'sodium'],
       citations: [
         { id: 'fda-label', title: 'FDA Nutrition Facts label guidance' },
         { id: 'who-healthy-diet', title: 'WHO Free sugars & sodium limits' }
-      ],
-      prompt: 'How do I read serving size and Percent Daily Value on this nutrition label?'
+      ]
     },
     macro: {
-      label: 'WHO targets',
       title: ['Compare protein,', 'sodium limits,', 'WHO targets.'],
       file: 'mediterranean-bowl.jpg',
       query: 'Does this lunch bowl align with WHO vegetable, fiber, and sodium benchmarks?',
@@ -989,18 +986,14 @@ function initLandingBoard() {
         'Keep total sodium below <2 g/day (under 5 g salt) across remaining meals'
       ],
       note: 'A single meal represents only part of daily intake; compare dressings and sauces against daily sodium limits.',
-      checks: ['who', 'sodium', 'portion'],
       citations: [
         { id: 'who-healthy-diet', title: 'WHO Healthy diet recommendations' },
         { id: 'usda-fdc', title: 'USDA FoodData Central' }
-      ],
-      prompt: 'Does this meal meet the WHO daily vegetable intake recommendation?'
+      ]
     }
   };
 
   let activeScenarioId = 'all';
-  let activeChecks = [...SCENARIOS.all.checks];
-  let customised = false;
   let headlineSwapTimer = 0;
 
   const tabs = Array.from(picker.querySelectorAll('.scenario-tab'));
@@ -1042,45 +1035,6 @@ function initLandingBoard() {
     sweepEl.classList.add('is-sweeping');
   }
 
-  function renderDock() {
-    const scenario = SCENARIOS[activeScenarioId];
-    if (dockCountEl) dockCountEl.textContent = String(activeChecks.length);
-    if (dockScenarioEl) {
-      dockScenarioEl.textContent = customised ? `${scenario.label} (custom)` : scenario.label;
-    }
-    if (dockResetBtn) {
-      dockResetBtn.hidden = !customised;
-    }
-    if (dockChipsEl) {
-      dockChipsEl.innerHTML = '';
-      activeChecks.forEach((id) => {
-        const meta = CHECKS.find((c) => c.id === id);
-        if (!meta) return;
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'dock-chip';
-        chip.textContent = `${meta.label} ×`;
-        chip.setAttribute('aria-label', `Remove ${meta.label}`);
-        chip.addEventListener('click', () => toggleCheck(id));
-        dockChipsEl.appendChild(chip);
-      });
-    }
-  }
-
-  function renderChecks() {
-    checksWrap.innerHTML = '';
-    CHECKS.forEach((chk) => {
-      const pressed = activeChecks.includes(chk.id);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'board-check-btn';
-      btn.setAttribute('aria-pressed', String(pressed));
-      btn.innerHTML = `<span class="board-check-dot" aria-hidden="true"></span><span>${escapeHtml(chk.label)}</span>`;
-      btn.addEventListener('click', () => toggleCheck(chk.id));
-      checksWrap.appendChild(btn);
-    });
-  }
-
   function renderBoard(scenarioId) {
     const data = SCENARIOS[scenarioId] || SCENARIOS.all;
     if (fileTagEl) fileTagEl.textContent = data.file;
@@ -1102,27 +1056,12 @@ function initLandingBoard() {
         )
         .join('');
     }
-    renderChecks();
-    renderDock();
-  }
-
-  function toggleCheck(id) {
-    if (activeChecks.includes(id)) {
-      activeChecks = activeChecks.filter((c) => c !== id);
-    } else {
-      activeChecks = [...activeChecks, id];
-    }
-    customised = true;
-    renderChecks();
-    renderDock();
   }
 
   function selectScenario(id, animateHeadline = true) {
     if (!SCENARIOS[id]) return;
     const changed = id !== activeScenarioId;
     activeScenarioId = id;
-    activeChecks = [...SCENARIOS[id].checks];
-    customised = false;
 
     tabs.forEach((tab) => {
       const isMatch = tab.dataset.scenario === id;
@@ -1151,28 +1090,6 @@ function initLandingBoard() {
       nextTab.focus();
     });
   });
-
-  if (dockResetBtn) {
-    dockResetBtn.addEventListener('click', () => {
-      activeChecks = [...SCENARIOS[activeScenarioId].checks];
-      customised = false;
-      renderChecks();
-      renderDock();
-    });
-  }
-
-  if (dockRunBtn) {
-    dockRunBtn.addEventListener('click', () => {
-      const data = SCENARIOS[activeScenarioId];
-      showChatView();
-      if (userInput && data) {
-        userInput.value = data.prompt;
-        resizeUserInput();
-        updateSendButtonState();
-        userInput.focus();
-      }
-    });
-  }
 
   // Cursor-following lamp light on board
   board.addEventListener('pointermove', (e) => {
