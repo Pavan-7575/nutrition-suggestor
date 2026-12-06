@@ -98,7 +98,7 @@ input {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 9px;
   background: transparent;
   border: none;
   color: var(--text-primary);
@@ -107,20 +107,34 @@ input {
   border-radius: 8px;
 }
 
+html.splash-active .brand {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .brand-logo-img {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 6px;
   object-fit: contain;
   flex-shrink: 0;
 }
 
 .brand-text {
-  font-size: 16px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.22em;
+  font-family: var(--font-serif);
+  font-size: 26px;
   line-height: 1;
-  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-weight: 400;
   color: var(--text-primary);
   white-space: nowrap;
+}
+
+.brand-accent {
+  color: var(--accent);
 }
 
 .nav-links {
@@ -181,7 +195,7 @@ input {
   justify-content: center;
   padding: 24px;
   cursor: pointer;
-  transition: background-color 620ms var(--ease), opacity 320ms var(--ease);
+  transition: background-color 520ms var(--ease), opacity 200ms var(--ease);
 }
 
 .forge-splash[hidden] {
@@ -210,21 +224,21 @@ input {
 .forge-splash-mark {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
-  transform-origin: center center;
-  will-change: transform, opacity;
-  transition: transform 740ms var(--ease), opacity 640ms var(--ease);
+  gap: 18px;
+  transform-origin: left center;
+  will-change: transform;
+  transition: transform 720ms var(--ease);
 }
 
 .forge-splash.is-flying .forge-splash-mark {
-  transform: translate(var(--fly-x, -420px), var(--fly-y, -360px)) scale(var(--fly-scale, 0.36));
-  opacity: 0.15;
+  transform: translate(var(--fly-x, -420px), var(--fly-y, -360px)) scale(var(--fly-scale, 0.5));
+  opacity: 1;
 }
 
 .forge-splash-logo {
-  width: 46px;
-  height: 46px;
-  border-radius: 10px;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
   object-fit: contain;
   animation: wordStrike 420ms var(--ease) 60ms both;
 }
@@ -232,11 +246,12 @@ input {
 .forge-splash-wordmark {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.24em;
+  gap: 0.22em;
   font-family: var(--font-serif);
-  font-size: clamp(40px, 6vw, 64px);
+  font-size: 52px;
   line-height: 1;
   letter-spacing: -0.02em;
+  font-weight: 400;
   color: var(--text-primary);
 }
 
@@ -960,10 +975,29 @@ input {
   color: var(--text-muted);
 }
 
-.history-item span {
+.history-item .history-title {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.history-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(239, 233, 222, 0.16);
+  border-top-color: var(--text-muted);
+  flex-shrink: 0;
+  animation: historySpin 0.8s linear infinite;
+}
+
+@keyframes historySpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .history-item:hover {
@@ -1685,6 +1719,34 @@ textarea#user-input::placeholder {
 }
 
 @media (max-width: 480px) {
+  .nav-container {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 7px;
+  }
+
+  .brand-logo-img {
+    width: 24px;
+    height: 24px;
+  }
+
+  .brand-text {
+    font-size: 21px;
+  }
+
+  .nav-links {
+    gap: 10px;
+  }
+
+  .nav-cta-btn {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
   #nav-assistant-btn {
     display: none;
   }

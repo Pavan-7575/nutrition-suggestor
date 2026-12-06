@@ -8,9 +8,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=12">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=16">
   </head>
   <body>
+    <script>if(window.innerWidth>768&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('splash-active');}</script>
     <!-- Page-Load Word-by-Word Brand Splash (desktop) -->
     <div class="forge-splash" id="forge-splash" aria-hidden="true" hidden>
       <div class="forge-splash-inner">
@@ -18,7 +19,7 @@
           <img src="{{ url_for('static', filename='logo.png') }}?v=8" alt="" class="forge-splash-logo">
           <span class="forge-splash-wordmark">
             <span class="forge-word forge-word-1">NutriVision</span>
-            <span class="forge-word forge-word-2 forge-splash-accent">AI.</span>
+            <span class="forge-word forge-word-2 forge-splash-accent">AI</span>
           </span>
         </div>
         <div class="forge-strike-line" aria-hidden="true"></div>
@@ -31,7 +32,7 @@
       <div class="nav-container">
         <button type="button" class="brand" id="nav-brand-btn">
           <img src="{{ url_for('static', filename='logo.png') }}?v=8" alt="NutriVision AI" class="brand-logo-img">
-          <span class="brand-text">NutriVision AI</span>
+          <span class="brand-text">NutriVision <span class="brand-accent">AI</span></span>
         </button>
 
         <nav class="nav-links" aria-label="Primary">
@@ -297,6 +298,6 @@
       </div>
     </div>
 
-    <script src="{{ url_for('static', filename='app.js') }}?v=11"></script>
+    <script src="{{ url_for('static', filename='app.js') }}?v=14"></script>
   </body>
 </html>

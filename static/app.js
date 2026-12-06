@@ -3,17 +3,21 @@ const sessions = [
   {
     id: 'session-1',
     title: 'New chat',
-    messages: []
+    messages: [],
+    isGenerating: false,
+    abortController: null
   }
 ];
 
 let activeSessionId = 'session-1';
 let currentImageFile = null;
 let currentImageBase64 = null;
-let currentAbortController = null;
-let isGenerating = false;
 let activeMediaStream = null;
 let syncWorkshopLight = () => {};
+
+function getActiveSession() {
+  return sessions.find((s) => s.id === activeSessionId) || null;
+}
 
 // Views & Navigation DOM
 const landingView = document.querySelector('#landing-view');
@@ -76,11 +80,14 @@ mobileQuery.addEventListener('change', (e) => {
   syncSidebarBackdrop();
 });
 
-// Abort any ongoing request if user unloads / reloads the page
+// Abort any ongoing requests across sessions if user unloads / reloads the page
 window.addEventListener('beforeunload', () => {
-  if (currentAbortController) {
-    currentAbortController.abort();
-  }
+  sessions.forEach((session) => {
+    if (session.abortController) {
+      session.abortController.abort();
+      session.abortController = null;
+    }
+  });
 });
 
 // View Switching Functions
@@ -143,7 +150,8 @@ function resizeUserInput() {
 });
 
 function updateSendButtonState() {
-  if (isGenerating) {
+  const activeSession = getActiveSession();
+  if (activeSession?.isGenerating) {
     sendBtn.disabled = false;
     sendBtn.title = 'Stop generating';
     sendBtn.setAttribute('aria-label', 'Stop generating');
@@ -282,13 +290,17 @@ newChatBtn.addEventListener('click', () => {
   sessions.unshift({
     id: newId,
     title: 'New chat',
-    messages: []
+    messages: [],
+    isGenerating: false,
+    abortController: null
   });
   activeSessionId = newId;
   clearAttachment();
   renderHistoryList();
   renderActiveChat();
+  updateSendButtonState();
   closeSidebarOnMobile();
+  userInput.focus();
 });
 
 // Prompt Chips trigger
@@ -312,7 +324,7 @@ userInput.addEventListener('keydown', (e) => {
 });
 
 sendBtn.addEventListener('click', () => {
-  if (isGenerating) {
+  if (getActiveSession()?.isGenerating) {
     stopGenerating();
   } else {
     sendMessage();
@@ -320,23 +332,22 @@ sendBtn.addEventListener('click', () => {
 });
 
 function stopGenerating() {
-  if (currentAbortController) {
-    currentAbortController.abort();
-    currentAbortController = null;
+  const activeSession = getActiveSession();
+  if (activeSession?.abortController) {
+    activeSession.abortController.abort();
+    activeSession.abortController = null;
   }
 }
 
 async function sendMessage() {
   const query = userInput.value.trim();
+  const targetSession = getActiveSession();
+  if (!targetSession || targetSession.isGenerating) return;
   if (!query && !currentImageFile) return;
 
-  const currentSession = sessions.find((s) => s.id === activeSessionId);
-  if (!currentSession) return;
-
-  if (currentSession.messages.length === 0 && query) {
-    currentSession.title = query.length > 28 ? `${query.substring(0, 28)}…` : query;
-    renderHistoryList();
-    chatTitle.textContent = currentSession.title;
+  if (targetSession.messages.length === 0 && query) {
+    targetSession.title = query.length > 28 ? `${query.substring(0, 28)}…` : query;
+    chatTitle.textContent = targetSession.title;
   }
 
   const userMsg = {
@@ -344,7 +355,7 @@ async function sendMessage() {
     text: query || 'Analyze this food item.',
     image: currentImageBase64
   };
-  currentSession.messages.push(userMsg);
+  targetSession.messages.push(userMsg);
 
   const formData = new FormData();
   formData.append('question', query || 'Analyze this food item.');
@@ -355,50 +366,56 @@ async function sendMessage() {
   userInput.value = '';
   userInput.style.height = 'auto';
   clearAttachment();
-  renderActiveChat();
 
   const loadingMsg = {
     sender: 'bot',
     isLoading: true
   };
-  currentSession.messages.push(loadingMsg);
-  renderActiveChat();
+  targetSession.messages.push(loadingMsg);
+  targetSession.isGenerating = true;
+  targetSession.abortController = new AbortController();
 
-  isGenerating = true;
+  renderHistoryList();
+  renderActiveChat();
   updateSendButtonState();
-  currentAbortController = new AbortController();
 
   try {
     const res = await fetch('/api/analyze', {
       method: 'POST',
       body: formData,
-      signal: currentAbortController.signal
+      signal: targetSession.abortController.signal
     });
     const data = await res.json();
 
-    currentSession.messages.pop();
+    const loadingIndex = targetSession.messages.indexOf(loadingMsg);
+    if (loadingIndex !== -1) {
+      targetSession.messages.splice(loadingIndex, 1);
+    }
 
     if (!res.ok) {
       throw new Error(data.error?.message || 'Server error occurred.');
     }
 
-    currentSession.messages.push({
+    targetSession.messages.push({
       sender: 'bot',
       text: data.assessment || 'No assessment returned.',
       evidence: data.evidence || [],
       limitations: data.limitations || []
     });
   } catch (err) {
-    currentSession.messages.pop();
+    const loadingIndex = targetSession.messages.indexOf(loadingMsg);
+    if (loadingIndex !== -1) {
+      targetSession.messages.splice(loadingIndex, 1);
+    }
     if (err.name === 'AbortError') {
-      currentSession.messages.push({
+      targetSession.messages.push({
         sender: 'bot',
         text: 'Generation stopped.',
         evidence: [],
         limitations: []
       });
     } else {
-      currentSession.messages.push({
+      targetSession.messages.push({
         sender: 'bot',
         text: `Analysis failed: ${err.message}. Check that Ollama is running.`,
         evidence: [],
@@ -406,12 +423,14 @@ async function sendMessage() {
       });
     }
   } finally {
-    isGenerating = false;
-    currentAbortController = null;
-    updateSendButtonState();
+    targetSession.isGenerating = false;
+    targetSession.abortController = null;
+    renderHistoryList();
+    if (activeSessionId === targetSession.id) {
+      updateSendButtonState();
+      renderActiveChat();
+    }
   }
-
-  renderActiveChat();
 }
 
 function renderHistoryList() {
@@ -424,12 +443,14 @@ function renderHistoryList() {
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
       </svg>
-      <span>${escapeHtml(session.title)}</span>
+      <span class="history-title">${escapeHtml(session.title)}</span>
+      ${session.isGenerating ? '<span class="history-spinner" aria-label="Analyzing"></span>' : ''}
     `;
     item.addEventListener('click', () => {
       activeSessionId = session.id;
       renderHistoryList();
       renderActiveChat();
+      updateSendButtonState();
       closeSidebarOnMobile();
     });
     chatHistoryList.appendChild(item);
@@ -533,9 +554,12 @@ function initForgeSplash() {
   const smallScreen = window.matchMedia('(max-width: 768px)').matches;
 
   if (reduced || smallScreen) {
+    document.documentElement.classList.remove('splash-active');
     splash.hidden = true;
     return;
   }
+
+  document.documentElement.classList.add('splash-active');
 
   if (sparksWrap) {
     const sparkOffsets = [
@@ -564,34 +588,34 @@ function initForgeSplash() {
 
   let dismissed = false;
   let flyTimer = 0;
-  let hideTimer = 0;
+  let dockTimer = 0;
 
   const cleanup = () => {
     window.clearTimeout(flyTimer);
-    window.clearTimeout(hideTimer);
+    window.clearTimeout(dockTimer);
   };
 
-  const dismissImmediate = () => {
+  const finishDock = () => {
     if (dismissed) return;
     dismissed = true;
     cleanup();
-    splash.classList.add('is-leaving');
-    window.setTimeout(() => {
-      splash.hidden = true;
-      splash.setAttribute('aria-hidden', 'true');
-    }, 320);
+    // Instant handoff: reveal navbar brand at exact docked coordinates and hide splash overlay
+    document.documentElement.classList.remove('splash-active');
+    splash.hidden = true;
+    splash.setAttribute('aria-hidden', 'true');
   };
 
-  // Word 1 (140ms) + Word 2 (560ms) + crisp hold -> fly directly to navbar brand (~2.2s total, well under 5s)
+  // Word 1 (140ms) + Word 2 (560ms) + hold -> fly visibly to exact top-left navBrandBtn position (~2.0s total)
   flyTimer = window.setTimeout(() => {
     if (dismissed) return;
     if (navBrandBtn) {
       const targetRect = navBrandBtn.getBoundingClientRect();
       const markRect = mark.getBoundingClientRect();
       if (targetRect.width > 0 && markRect.width > 0) {
-        const dx = targetRect.left + targetRect.width / 2 - (markRect.left + markRect.width / 2);
+        // transform-origin is left center: match exact left edge & vertical midpoint of navbar brand
+        const dx = targetRect.left - markRect.left;
         const dy = targetRect.top + targetRect.height / 2 - (markRect.top + markRect.height / 2);
-        const scale = Math.max(0.28, Math.min(0.6, targetRect.height / markRect.height));
+        const scale = Math.max(0.32, Math.min(0.62, targetRect.width / markRect.width));
         mark.style.setProperty('--fly-x', `${Math.round(dx)}px`);
         mark.style.setProperty('--fly-y', `${Math.round(dy)}px`);
         mark.style.setProperty('--fly-scale', String(scale.toFixed(3)));
@@ -599,21 +623,13 @@ function initForgeSplash() {
     }
     splash.classList.add('is-flying');
 
-    hideTimer = window.setTimeout(() => {
-      if (dismissed) return;
-      dismissed = true;
-      splash.classList.add('is-leaving');
-      window.setTimeout(() => {
-        splash.hidden = true;
-        splash.setAttribute('aria-hidden', 'true');
-      }, 280);
-    }, 760);
-  }, 1350);
+    dockTimer = window.setTimeout(finishDock, 720);
+  }, 1250);
 
-  splash.addEventListener('click', dismissImmediate, { once: true });
+  splash.addEventListener('click', finishDock, { once: true });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !dismissed) {
-      dismissImmediate();
+      finishDock();
     }
   }, { once: true });
 }
