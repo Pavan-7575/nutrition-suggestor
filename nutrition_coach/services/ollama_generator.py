@@ -18,7 +18,7 @@ class OllamaVisionGenerator:
     """Multimodal vision and text generator backed by local Ollama instance.
 
     Uses Ollama's HTTP API at http://localhost:11434.
-    Supports vision models like minicpm-v, llava, qwen2.5-vl, etc.
+    Supports vision models like minicpm-v, qwen2.5-vl, etc.
     """
 
     def __init__(self, config: dict) -> None:
